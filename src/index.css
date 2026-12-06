@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Fraunces", Georgia, serif;
+  --font-display: "Fredoka", "Plus Jakarta Sans", sans-serif;
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
@@ -19,6 +19,12 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.parlor-polka {
+  background-color: #FFF9DB;
+  background-image: radial-gradient(rgba(24, 24, 27, 0.07) 1.5px, transparent 1.5px);
+  background-size: 22px 22px;
 }
 
 @media (prefers-reduced-motion: reduce) {

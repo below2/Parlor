@@ -3,6 +3,7 @@ import type { Server, Socket } from 'socket.io';
 import { getGameById } from '../shared/games.ts';
 import type {
   ChatMessage,
+  ErsConfig,
   GameId,
   PlayerSeat,
   PublicTableSummary,
@@ -11,6 +12,15 @@ import type {
   RoomVisibility,
   WarConfig,
 } from '../shared/types.ts';
+import {
+  collectErsChallengePile,
+  createErsMatch,
+  playErsCard,
+  resolveEmptyDeckTimeout,
+  slapErsPile,
+  toErsStateView,
+  type ErsEngineState,
+} from './ersEngine.ts';
 import {
   advanceAfterWarReveal,
   commitWarFlip,
@@ -37,8 +47,10 @@ interface InternalRoom {
   status: RoomStatus;
   selectedGameId: GameId;
   warConfig: WarConfig;
+  ersConfig: ErsConfig;
   players: [InternalPlayer | null, InternalPlayer | null];
   warEngine: WarEngineState | null;
+  ersEngine: ErsEngineState | null;
   chat: ChatMessage[];
   revealTimer: ReturnType<typeof setTimeout> | null;
   cleanupTimer: ReturnType<typeof setTimeout> | null;
@@ -130,9 +142,11 @@ export class RoomManager {
       status: room.status,
       selectedGameId: room.selectedGameId,
       warConfig: { ...room.warConfig },
+      ersConfig: { ...room.ersConfig },
       players: [toSeatView(room.players[0]), toSeatView(room.players[1])],
       mySeat,
       warState: room.warEngine ? toWarStateView(room.warEngine) : null,
+      ersState: room.ersEngine ? toErsStateView(room.ersEngine) : null,
       chat: [...room.chat],
       createdAt: room.createdAt,
     };
@@ -211,6 +225,7 @@ export class RoomManager {
           playerName?: string;
           playerToken?: string;
           visibility?: RoomVisibility;
+          initialGameId?: GameId;
         },
         cb?: (res: {
           ok: boolean;
@@ -226,6 +241,9 @@ export class RoomManager {
         const name = sanitizeName(payload?.playerName, 'Player 1');
         const visibility: RoomVisibility =
           payload?.visibility === 'private' ? 'private' : 'public';
+        const initialGame = getGameById(payload?.initialGameId ?? 'war');
+        const selectedGameId: GameId =
+          initialGame.status === 'available' ? initialGame.id : 'war';
 
         // Leave any previous room this socket was attached to
         this.detachSocketFromRoom(socket, false);
@@ -245,20 +263,29 @@ export class RoomManager {
           code,
           visibility,
           status: 'LOBBY',
-          selectedGameId: 'war',
+          selectedGameId,
           warConfig: {
             deckMode: 'standard',
             warBurnCount: 3,
           },
+          ersConfig: {
+            tens: false,
+            marriage: false,
+            burnCount: 1,
+          },
           players: [host, null],
           warEngine: null,
+          ersEngine: null,
           chat: [],
           revealTimer: null,
           cleanupTimer: null,
           createdAt: Date.now(),
         };
 
-        this.addSystemMessage(room, `${name} opened table ${code}.`);
+        this.addSystemMessage(
+          room,
+          `${name} kicked the door open at table ${code}.`
+        );
         this.rooms.set(code, room);
         this.socketToSession.set(socket.id, { code, token, seat: 1 });
         socket.join(`room:${code}`);
@@ -377,7 +404,7 @@ export class RoomManager {
         room.players[openIndex] = newPlayer;
         this.socketToSession.set(socket.id, { code, token, seat });
         socket.join(`room:${code}`);
-        this.addSystemMessage(room, `${name} joined the table.`);
+        this.addSystemMessage(room, `${name} pulled up a folding chair.`);
 
         this.broadcastRoom(room);
         if (typeof cb === 'function')
@@ -470,12 +497,12 @@ export class RoomManager {
           if (typeof cb === 'function')
             cb({
               ok: false,
-              error: `${game.name} is scheduled in an upcoming release. War is ready to play.`,
+              error: `${game.name} isn't baked yet! Pick War or Egyptian Ratscrew.`,
             });
           return;
         }
         room.selectedGameId = game.id;
-        this.addSystemMessage(room, `${player.name} selected ${game.name}.`);
+        this.addSystemMessage(room, `${player.name} picked ${game.name}!`);
         this.broadcastRoom(room);
         if (typeof cb === 'function') cb({ ok: true });
       }
@@ -497,6 +524,27 @@ export class RoomManager {
         }
         if (payload.warBurnCount === 3 || payload.warBurnCount === 1) {
           room.warConfig.warBurnCount = payload.warBurnCount;
+        }
+        this.broadcastRoom(room);
+      }
+    );
+
+    socket.on(
+      'lobby:updateErsConfig',
+      (payload: Partial<ErsConfig>) => {
+        const ctx = this.getRoomContext(socket);
+        if (!ctx) return;
+        const { room, player } = ctx;
+        if (!player.isHost || room.status !== 'LOBBY') return;
+
+        if (typeof payload.tens === 'boolean') {
+          room.ersConfig.tens = payload.tens;
+        }
+        if (typeof payload.marriage === 'boolean') {
+          room.ersConfig.marriage = payload.marriage;
+        }
+        if (payload.burnCount === 1 || payload.burnCount === 2) {
+          room.ersConfig.burnCount = payload.burnCount;
         }
         this.broadcastRoom(room);
       }
@@ -528,27 +576,33 @@ export class RoomManager {
         const { room, player } = ctx;
         if (!player.isHost) {
           if (typeof cb === 'function')
-            cb({ ok: false, error: 'Only the table host can start the match.' });
+            cb({ ok: false, error: 'Only the table host can deal the cards.' });
           return;
         }
         const p1 = room.players[0];
         const p2 = room.players[1];
         if (!p1 || !p2) {
           if (typeof cb === 'function')
-            cb({ ok: false, error: 'Waiting for a second player to join.' });
+            cb({ ok: false, error: 'Need a second victim—er, friend—at the table first!' });
           return;
         }
         if (!p2.ready || !p1.ready) {
           if (typeof cb === 'function')
             cb({
               ok: false,
-              error: 'Both players must mark Ready before starting.',
+              error: 'Both players must hit Ready before dealing.',
             });
           return;
         }
-        if (room.selectedGameId !== 'war') {
+        if (
+          room.selectedGameId !== 'war' &&
+          room.selectedGameId !== 'egyptian-ratscrew'
+        ) {
           if (typeof cb === 'function')
-            cb({ ok: false, error: 'Only War is playable in this release.' });
+            cb({
+              ok: false,
+              error: 'Pick War or Egyptian Ratscrew to play right now!',
+            });
           return;
         }
 
@@ -557,11 +611,21 @@ export class RoomManager {
           room.revealTimer = null;
         }
         room.status = 'PLAYING';
-        room.warEngine = createWarMatch(room.warConfig);
-        this.addSystemMessage(
-          room,
-          `Started a match of War (${room.warConfig.deckMode === 'brisk' ? 'Brisk 26-Card' : 'Full 52-Card'}).`
-        );
+        if (room.selectedGameId === 'war') {
+          room.warEngine = createWarMatch(room.warConfig);
+          room.ersEngine = null;
+          this.addSystemMessage(
+            room,
+            `Dealt a chaotic game of War (${room.warConfig.deckMode === 'brisk' ? 'Brisk 26-Card' : 'Full 52-Card'})!`
+          );
+        } else {
+          room.ersEngine = createErsMatch(room.ersConfig);
+          room.warEngine = null;
+          this.addSystemMessage(
+            room,
+            'Dealt Egyptian Ratscrew! Fingers on the slap button!'
+          );
+        }
         this.broadcastRoom(room);
         if (typeof cb === 'function') cb({ ok: true });
       }
@@ -634,12 +698,115 @@ export class RoomManager {
           room.revealTimer = null;
         }
         room.warEngine = createWarMatch(room.warConfig);
-        this.addSystemMessage(room, 'Rematch dealt!');
+        this.addSystemMessage(room, 'Run it back! Fresh War deck dealt!');
       }
       this.broadcastRoom(room);
     });
 
-    socket.on('war:returnToLobby', () => {
+    socket.on('ers:play', () => {
+      const ctx = this.getRoomContext(socket);
+      if (!ctx) return;
+      const { room, player } = ctx;
+      if (room.status !== 'PLAYING' || !room.ersEngine) return;
+      const p1 = room.players[0];
+      const p2 = room.players[1];
+      if (!p1 || !p2) return;
+
+      const result = playErsCard(
+        room.ersEngine,
+        player.seat,
+        p1.name,
+        p2.name
+      );
+      if (!result.changed) return;
+
+      this.broadcastRoom(room);
+
+      if (result.scheduleChallengeCollect || result.scheduleEmptyDeckWin) {
+        if (room.revealTimer) {
+          clearTimeout(room.revealTimer);
+        }
+        const delayMs = result.scheduleChallengeCollect ? 1400 : 1800;
+        room.revealTimer = setTimeout(() => {
+          room.revealTimer = null;
+          if (!room.ersEngine || room.status !== 'PLAYING') return;
+          const latestP1 = room.players[0];
+          const latestP2 = room.players[1];
+          if (!latestP1 || !latestP2) return;
+
+          const updated = result.scheduleChallengeCollect
+            ? collectErsChallengePile(
+                room.ersEngine,
+                latestP1.name,
+                latestP2.name
+              )
+            : resolveEmptyDeckTimeout(
+                room.ersEngine,
+                latestP1.name,
+                latestP2.name
+              );
+          if (updated) {
+            this.broadcastRoom(room);
+          }
+        }, delayMs);
+      }
+    });
+
+    socket.on('ers:slap', () => {
+      const ctx = this.getRoomContext(socket);
+      if (!ctx) return;
+      const { room, player } = ctx;
+      if (room.status !== 'PLAYING' || !room.ersEngine) return;
+      const p1 = room.players[0];
+      const p2 = room.players[1];
+      if (!p1 || !p2) return;
+
+      const result = slapErsPile(
+        room.ersEngine,
+        player.seat,
+        p1.name,
+        p2.name
+      );
+      if (!result.changed) return;
+
+      if (result.clearTimers && room.revealTimer) {
+        clearTimeout(room.revealTimer);
+        room.revealTimer = null;
+      }
+
+      this.broadcastRoom(room);
+    });
+
+    socket.on('ers:rematchVote', () => {
+      const ctx = this.getRoomContext(socket);
+      if (!ctx) return;
+      const { room, player } = ctx;
+      if (
+        room.status !== 'PLAYING' ||
+        !room.ersEngine ||
+        room.ersEngine.phase !== 'GAME_OVER'
+      ) {
+        return;
+      }
+
+      room.ersEngine.rematchVotes[player.seat] =
+        !room.ersEngine.rematchVotes[player.seat];
+
+      if (
+        room.ersEngine.rematchVotes[1] &&
+        room.ersEngine.rematchVotes[2]
+      ) {
+        if (room.revealTimer) {
+          clearTimeout(room.revealTimer);
+          room.revealTimer = null;
+        }
+        room.ersEngine = createErsMatch(room.ersConfig);
+        this.addSystemMessage(room, 'Run it back! Fresh Ratscrew deck dealt!');
+      }
+      this.broadcastRoom(room);
+    });
+
+    const handleReturnToLobby = () => {
       const ctx = this.getRoomContext(socket);
       if (!ctx) return;
       const { room, player } = ctx;
@@ -649,11 +816,18 @@ export class RoomManager {
       }
       room.status = 'LOBBY';
       room.warEngine = null;
+      room.ersEngine = null;
       if (room.players[0]) room.players[0].ready = true;
       if (room.players[1]) room.players[1].ready = false;
-      this.addSystemMessage(room, `${player.name} returned the table to lobby.`);
+      this.addSystemMessage(
+        room,
+        `${player.name} dragged everyone back to the lobby.`
+      );
       this.broadcastRoom(room);
-    });
+    };
+
+    socket.on('war:returnToLobby', handleReturnToLobby);
+    socket.on('ers:returnToLobby', handleReturnToLobby);
 
     socket.on('room:chat', (payload: { text?: string }) => {
       const ctx = this.getRoomContext(socket);
@@ -719,6 +893,7 @@ export class RoomManager {
         }
         room.status = 'LOBBY';
         room.warEngine = null;
+        room.ersEngine = null;
       }
 
       if (index === 0 && room.players[1]) {
@@ -737,10 +912,10 @@ export class RoomManager {
         }
         this.addSystemMessage(
           room,
-          `${leavingName} left the table. ${remaining.name} is now host.`
+          `${leavingName} chickened out! ${remaining.name} is boss now.`
         );
       } else {
-        this.addSystemMessage(room, `${leavingName} left the table.`);
+        this.addSystemMessage(room, `${leavingName} bounced from the table.`);
       }
 
       const anyRemaining = room.players.some((p) => p !== null);

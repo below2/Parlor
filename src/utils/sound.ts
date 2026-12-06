@@ -27,8 +27,8 @@ export function playCardFlipSound(muted: boolean): void {
   const gain = ctx.createGain();
 
   osc.type = 'triangle';
-  osc.frequency.setValueAtTime(280, now);
-  osc.frequency.exponentialRampToValueAtTime(120, now + 0.06);
+  osc.frequency.setValueAtTime(340, now);
+  osc.frequency.exponentialRampToValueAtTime(140, now + 0.06);
 
   gain.gain.setValueAtTime(0.08, now);
   gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
@@ -45,7 +45,7 @@ export function playWinTrickSound(muted: boolean): void {
   if (!ctx) return;
 
   const now = ctx.currentTime;
-  const notes = [440, 554.37];
+  const notes = [440, 587.33];
   notes.forEach((freq, idx) => {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -76,7 +76,7 @@ export function playWarDeclaredSound(muted: boolean): void {
     osc.type = 'sawtooth';
     osc.frequency.setValueAtTime(freq, now + idx * 0.06);
 
-    gain.gain.setValueAtTime(0.04, now + idx * 0.06);
+    gain.gain.setValueAtTime(0.045, now + idx * 0.06);
     gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.28);
 
     osc.connect(gain);
@@ -84,6 +84,50 @@ export function playWarDeclaredSound(muted: boolean): void {
     osc.start(now + idx * 0.06);
     osc.stop(now + idx * 0.06 + 0.3);
   });
+}
+
+export function playSlapSuccessSound(muted: boolean): void {
+  if (muted) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const notes = [392, 523.25, 783.99];
+  notes.forEach((freq, idx) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now + idx * 0.045);
+
+    gain.gain.setValueAtTime(0.09, now + idx * 0.045);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.045 + 0.22);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now + idx * 0.045);
+    osc.stop(now + idx * 0.045 + 0.24);
+  });
+}
+
+export function playFalseSlapBuzzSound(muted: boolean): void {
+  if (muted) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(165, now);
+  osc.frequency.linearRampToValueAtTime(95, now + 0.24);
+
+  gain.gain.setValueAtTime(0.07, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.28);
 }
 
 export function playVictorySound(muted: boolean): void {

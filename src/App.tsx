@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { ErsTableView } from './components/ErsTableView.tsx';
 import { HomeView } from './components/HomeView.tsx';
 import { LobbyView } from './components/LobbyView.tsx';
 import { RulesModal } from './components/RulesModal.tsx';
@@ -24,11 +25,15 @@ export default function App() {
     leaveRoom,
     selectGame,
     updateWarConfig,
+    updateErsConfig,
     toggleVisibility,
     toggleReady,
     startGame,
     flipWarCard,
     voteWarRematch,
+    playErsCard,
+    slapErsPile,
+    voteErsRematch,
     returnToLobby,
     sendChat,
   } = useParlorSocket();
@@ -55,7 +60,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F5F0] text-[#18181B]">
+    <div className="min-h-screen bg-[#FFF9DB] text-[#18181B]">
       <TopBar
         inRoom={room !== null}
         onNavigateSection={handleNavigateSection}
@@ -84,11 +89,22 @@ export default function App() {
           onClearError={clearError}
           onSelectGame={selectGame}
           onUpdateWarConfig={updateWarConfig}
+          onUpdateErsConfig={updateErsConfig}
           onToggleVisibility={toggleVisibility}
           onToggleReady={toggleReady}
           onStartGame={startGame}
           onSendChat={sendChat}
           onOpenRules={(gameId) => setRulesGameId(gameId)}
+        />
+      ) : room.selectedGameId === 'egyptian-ratscrew' ? (
+        <ErsTableView
+          room={room}
+          onPlayCard={playErsCard}
+          onSlap={slapErsPile}
+          onVoteRematch={voteErsRematch}
+          onReturnToLobby={returnToLobby}
+          onSendChat={sendChat}
+          onOpenRules={() => setRulesGameId('egyptian-ratscrew')}
         />
       ) : (
         <WarTableView

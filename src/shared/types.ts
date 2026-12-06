@@ -1,4 +1,9 @@
-export type GameId = 'war' | 'gin-rummy' | 'crazy-eights' | 'speed';
+export type GameId =
+  | 'war'
+  | 'egyptian-ratscrew'
+  | 'gin-rummy'
+  | 'crazy-eights'
+  | 'speed';
 
 export type Suit = 'spades' | 'hearts' | 'diamonds' | 'clubs';
 
@@ -13,6 +18,12 @@ export interface Card {
 export interface WarConfig {
   deckMode: 'standard' | 'brisk';
   warBurnCount: 3 | 1;
+}
+
+export interface ErsConfig {
+  tens: boolean;
+  marriage: boolean;
+  burnCount: 1 | 2;
 }
 
 export type WarPhase =
@@ -51,6 +62,44 @@ export interface WarStateView {
   endedAt: number | null;
 }
 
+export type ErsPhase = 'PLAYING' | 'CHALLENGE_WON' | 'GAME_OVER';
+
+export interface ErsSlapBanner {
+  id: string;
+  seat: 1 | 2;
+  playerName: string;
+  type: 'valid' | 'burn';
+  reason: string;
+  pileCaptured: number;
+  timestamp: number;
+}
+
+export interface ErsStateView {
+  phase: ErsPhase;
+  turnSeat: 1 | 2;
+  pileTopCards: Card[];
+  pileCount: number;
+  player1DeckCount: number;
+  player2DeckCount: number;
+  challengeRemaining: number;
+  challengeSeat: 1 | 2 | null;
+  challengeIssuerSeat: 1 | 2 | null;
+  challengeWinnerSeat: 1 | 2 | null;
+  slapCount: number;
+  burnCount: number;
+  cardsPlayed: number;
+  lastSlap: ErsSlapBanner | null;
+  lastEventText: string;
+  winnerSeat: 1 | 2 | null;
+  winReason: string | null;
+  rematchVotes: {
+    1: boolean;
+    2: boolean;
+  };
+  startedAt: number;
+  endedAt: number | null;
+}
+
 export interface PlayerSeat {
   seat: 1 | 2;
   name: string;
@@ -76,9 +125,11 @@ export interface RoomView {
   status: RoomStatus;
   selectedGameId: GameId;
   warConfig: WarConfig;
+  ersConfig: ErsConfig;
   players: [PlayerSeat | null, PlayerSeat | null];
   mySeat: 1 | 2 | null;
   warState: WarStateView | null;
+  ersState: ErsStateView | null;
   chat: ChatMessage[];
   createdAt: number;
 }

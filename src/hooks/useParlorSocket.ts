@@ -210,7 +210,11 @@ export function useParlorSocket() {
   const clearError = useCallback(() => setErrorMsg(null), []);
 
   const createRoom = useCallback(
-    (playerName: string, visibility: RoomVisibility): Promise<boolean> => {
+    (
+      playerName: string,
+      visibility: RoomVisibility,
+      initialGameId?: GameId
+    ): Promise<boolean> => {
       return new Promise((resolve) => {
         const socket = socketRef.current;
         if (!socket) {
@@ -227,6 +231,7 @@ export function useParlorSocket() {
             playerName,
             playerToken: playerTokenRef.current,
             visibility,
+            initialGameId,
           },
           (res: {
             ok: boolean;
@@ -344,6 +349,13 @@ export function useParlorSocket() {
     socketRef.current?.emit('lobby:updateWarConfig', config);
   }, []);
 
+  const updateErsConfig = useCallback(
+    (config: { tens?: boolean; marriage?: boolean; burnCount?: 1 | 2 }) => {
+      socketRef.current?.emit('lobby:updateErsConfig', config);
+    },
+    []
+  );
+
   const toggleVisibility = useCallback(() => {
     socketRef.current?.emit('lobby:toggleVisibility');
   }, []);
@@ -374,6 +386,18 @@ export function useParlorSocket() {
     socketRef.current?.emit('war:rematchVote');
   }, []);
 
+  const playErsCard = useCallback(() => {
+    socketRef.current?.emit('ers:play');
+  }, []);
+
+  const slapErsPile = useCallback(() => {
+    socketRef.current?.emit('ers:slap');
+  }, []);
+
+  const voteErsRematch = useCallback(() => {
+    socketRef.current?.emit('ers:rematchVote');
+  }, []);
+
   const returnToLobby = useCallback(() => {
     socketRef.current?.emit('war:returnToLobby');
   }, []);
@@ -394,11 +418,15 @@ export function useParlorSocket() {
     leaveRoom,
     selectGame,
     updateWarConfig,
+    updateErsConfig,
     toggleVisibility,
     toggleReady,
     startGame,
     flipWarCard,
     voteWarRematch,
+    playErsCard,
+    slapErsPile,
+    voteErsRematch,
     returnToLobby,
     sendChat,
   };
