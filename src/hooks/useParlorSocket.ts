@@ -399,7 +399,15 @@ export function useParlorSocket() {
   }, []);
 
   const returnToLobby = useCallback(() => {
-    socketRef.current?.emit('war:returnToLobby');
+    socketRef.current?.emit('game:returnToLobby');
+  }, []);
+
+  const sendGameAction = useCallback((action: string, payload?: unknown) => {
+    socketRef.current?.emit('game:action', { action, payload });
+  }, []);
+
+  const voteGameRematch = useCallback(() => {
+    socketRef.current?.emit('game:rematchVote');
   }, []);
 
   const sendChat = useCallback((text: string) => {
@@ -427,6 +435,8 @@ export function useParlorSocket() {
     playErsCard,
     slapErsPile,
     voteErsRematch,
+    sendGameAction,
+    voteGameRematch,
     returnToLobby,
     sendChat,
   };

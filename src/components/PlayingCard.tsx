@@ -1,6 +1,6 @@
 import type { Card, Rank, Suit } from '../shared/types.ts';
 
-function rankLabel(rank: Rank): string {
+export function rankLabel(rank: Rank): string {
   switch (rank) {
     case 14:
       return 'A';
@@ -15,7 +15,7 @@ function rankLabel(rank: Rank): string {
   }
 }
 
-function suitChar(suit: Suit): string {
+export function suitChar(suit: Suit): string {
   switch (suit) {
     case 'spades':
       return '♠';
@@ -28,20 +28,26 @@ function suitChar(suit: Suit): string {
   }
 }
 
-function suitName(suit: Suit): string {
+export function suitName(suit: Suit): string {
   return suit.charAt(0).toUpperCase() + suit.slice(1);
 }
 
 interface PlayingCardProps {
   card: Card;
-  highlight?: 'winner' | 'tie' | 'neutral';
-  size?: 'md' | 'lg';
+  highlight?: 'winner' | 'tie' | 'selected' | 'neutral';
+  size?: 'xs' | 'sm' | 'md' | 'lg';
+  onClick?: () => void;
+  disabled?: boolean;
+  dimmed?: boolean;
 }
 
 export function PlayingCard({
   card,
   highlight = 'neutral',
   size = 'lg',
+  onClick,
+  disabled = false,
+  dimmed = false,
 }: PlayingCardProps) {
   const isRed = card.suit === 'hearts' || card.suit === 'diamonds';
   const colorClass = isRed ? 'text-[#DC2626]' : 'text-[#18181B]';
@@ -50,30 +56,59 @@ export function PlayingCard({
 
   const sizeClasses =
     size === 'lg'
-      ? 'w-32 h-44 sm:w-36 sm:h-52 rounded-2xl'
-      : 'w-24 h-36 rounded-xl';
+      ? 'w-32 h-44 sm:w-36 sm:h-52 rounded-2xl p-2.5 sm:p-3'
+      : size === 'md'
+        ? 'w-24 h-36 rounded-xl p-2'
+        : size === 'sm'
+          ? 'w-[72px] h-[104px] sm:w-20 sm:h-28 rounded-xl p-1.5'
+          : 'w-14 h-20 rounded-lg p-1';
 
   const ringClass =
     highlight === 'winner'
       ? 'border-3 border-[#18181B] ring-4 ring-[#FACC15] shadow-[6px_6px_0_#18181B]'
-      : highlight === 'tie'
-        ? 'border-3 border-[#18181B] ring-4 ring-[#EF4444] shadow-[6px_6px_0_#18181B]'
-        : 'border-2 border-[#18181B] shadow-[4px_4px_0_#18181B]';
+      : highlight === 'selected'
+        ? 'border-3 border-[#18181B] ring-4 ring-[#38BDF8] -translate-y-2 shadow-[4px_6px_0_#18181B]'
+        : highlight === 'tie'
+          ? 'border-3 border-[#18181B] ring-4 ring-[#EF4444] shadow-[6px_6px_0_#18181B]'
+          : 'border-2 border-[#18181B] shadow-[3px_3px_0_#18181B]';
 
-  return (
-    <div
-      aria-label={`${label} of ${suitName(card.suit)}`}
-      className={`relative select-none bg-[#FFFEFA] ${sizeClasses} ${ringClass} flex flex-col justify-between p-2.5 sm:p-3 transition-transform duration-150`}
-    >
-      <div className={`flex flex-col items-center leading-none self-start ${colorClass}`}>
-        <span className="font-mono text-lg sm:text-xl font-bold tracking-tight tabular-nums">
+  const interactiveClass = onClick
+    ? disabled
+      ? 'cursor-not-allowed'
+      : 'cursor-pointer hover:-translate-y-1 active:translate-y-0'
+    : '';
+
+  const content = (
+    <>
+      <div
+        className={`flex flex-col items-center leading-none self-start ${colorClass}`}
+      >
+        <span
+          className={`font-mono font-bold tracking-tight tabular-nums ${
+            size === 'xs'
+              ? 'text-xs'
+              : size === 'sm'
+                ? 'text-sm'
+                : 'text-lg sm:text-xl'
+          }`}
+        >
           {label}
         </span>
-        <span className="text-base sm:text-lg leading-none">{symbol}</span>
+        <span
+          className={`leading-none ${
+            size === 'xs'
+              ? 'text-xs'
+              : size === 'sm'
+                ? 'text-xs'
+                : 'text-base sm:text-lg'
+          }`}
+        >
+          {symbol}
+        </span>
       </div>
 
       <div className={`flex flex-col items-center justify-center ${colorClass}`}>
-        {card.rank >= 11 && card.rank <= 13 ? (
+        {size === 'lg' && card.rank >= 11 && card.rank <= 13 ? (
           <div className="flex flex-col items-center justify-center rounded-xl border-2 border-[#18181B]/20 bg-[#FFF9DB] px-3 py-2">
             <span className="font-display text-3xl sm:text-4xl font-bold leading-none">
               {label}
@@ -83,39 +118,107 @@ export function PlayingCard({
             </span>
           </div>
         ) : (
-          <span className="text-5xl sm:text-6xl leading-none">{symbol}</span>
+          <span
+            className={`leading-none ${
+              size === 'xs'
+                ? 'text-xl'
+                : size === 'sm'
+                  ? 'text-2xl'
+                  : size === 'md'
+                    ? 'text-4xl'
+                    : 'text-5xl sm:text-6xl'
+            }`}
+          >
+            {symbol}
+          </span>
         )}
       </div>
 
       <div
         className={`flex flex-col items-center leading-none self-end rotate-180 ${colorClass}`}
       >
-        <span className="font-mono text-lg sm:text-xl font-bold tracking-tight tabular-nums">
+        <span
+          className={`font-mono font-bold tracking-tight tabular-nums ${
+            size === 'xs'
+              ? 'text-xs'
+              : size === 'sm'
+                ? 'text-sm'
+                : 'text-lg sm:text-xl'
+          }`}
+        >
           {label}
         </span>
-        <span className="text-base sm:text-lg leading-none">{symbol}</span>
+        <span
+          className={`leading-none ${
+            size === 'xs'
+              ? 'text-xs'
+              : size === 'sm'
+                ? 'text-xs'
+                : 'text-base sm:text-lg'
+          }`}
+        >
+          {symbol}
+        </span>
       </div>
+    </>
+  );
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        disabled={disabled}
+        aria-label={`${label} of ${suitName(card.suit)}`}
+        className={`relative select-none bg-[#FFFEFA] text-left ${sizeClasses} ${ringClass} ${interactiveClass} ${
+          dimmed ? 'opacity-50' : ''
+        } flex flex-col justify-between transition-transform duration-150 shrink-0`}
+      >
+        {content}
+      </button>
+    );
+  }
+
+  return (
+    <div
+      aria-label={`${label} of ${suitName(card.suit)}`}
+      className={`relative select-none bg-[#FFFEFA] ${sizeClasses} ${ringClass} ${
+        dimmed ? 'opacity-50' : ''
+      } flex flex-col justify-between transition-transform duration-150 shrink-0`}
+    >
+      {content}
     </div>
   );
 }
 
 interface CardBackProps {
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'lg';
   stackedCount?: number;
+  onClick?: () => void;
+  disabled?: boolean;
+  label?: string;
 }
 
-export function CardBack({ size = 'lg', stackedCount = 0 }: CardBackProps) {
+export function CardBack({
+  size = 'lg',
+  stackedCount = 0,
+  onClick,
+  disabled = false,
+  label = 'Face-down card',
+}: CardBackProps) {
   const sizeClasses =
     size === 'lg'
       ? 'w-32 h-44 sm:w-36 sm:h-52 rounded-2xl'
       : size === 'md'
         ? 'w-24 h-36 rounded-xl'
-        : 'w-16 h-24 rounded-lg';
+        : size === 'sm'
+          ? 'w-[72px] h-[104px] sm:w-20 sm:h-28 rounded-xl'
+          : 'w-14 h-20 rounded-lg';
 
   const layerCount = Math.min(3, Math.max(0, stackedCount));
 
-  return (
-    <div className="relative inline-block">
+  const body = (
+    <div className="relative inline-block shrink-0">
       {layerCount >= 3 && (
         <div
           aria-hidden="true"
@@ -129,9 +232,9 @@ export function CardBack({ size = 'lg', stackedCount = 0 }: CardBackProps) {
         />
       )}
       <div
-        className={`relative overflow-hidden bg-[#FFFEFA] p-1.5 border-2 border-[#18181B] shadow-[3px_3px_0_#18181B] ${sizeClasses}`}
+        className={`relative overflow-hidden bg-[#FFFEFA] p-1 border-2 border-[#18181B] shadow-[3px_3px_0_#18181B] ${sizeClasses}`}
       >
-        <div className="h-full w-full rounded-[9px] border-2 border-[#18181B] bg-[#7C3AED] relative overflow-hidden flex items-center justify-center">
+        <div className="h-full w-full rounded-[8px] border-2 border-[#18181B] bg-[#7C3AED] relative overflow-hidden flex items-center justify-center">
           <svg
             aria-hidden="true"
             viewBox="0 0 100 140"
@@ -178,4 +281,24 @@ export function CardBack({ size = 'lg', stackedCount = 0 }: CardBackProps) {
       </div>
     </div>
   );
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        disabled={disabled}
+        aria-label={label}
+        className={`transition-transform duration-150 ${
+          disabled
+            ? 'opacity-50 cursor-not-allowed'
+            : 'cursor-pointer hover:-translate-y-1 active:translate-y-0'
+        }`}
+      >
+        {body}
+      </button>
+    );
+  }
+
+  return body;
 }

@@ -23,6 +23,7 @@ interface HomeViewProps {
   ) => Promise<boolean>;
   onJoinRoom: (code: string, name: string) => Promise<boolean>;
   onOpenRules: (gameId: GameId) => void;
+  onOpenTerms: () => void;
   nameInputRef: React.RefObject<HTMLInputElement | null>;
 }
 
@@ -37,6 +38,7 @@ export function HomeView({
   onCreateRoom,
   onJoinRoom,
   onOpenRules,
+  onOpenTerms,
   nameInputRef,
 }: HomeViewProps) {
   const [playerName, setPlayerName] = useState(initialName);
@@ -87,15 +89,24 @@ export function HomeView({
             </div>
 
             <form onSubmit={handleSubmit} className="mt-7 space-y-5">
-              {initialInviteCode && (
-                <div className="rounded-xl border-2 border-[#18181B] bg-[#FEF08A] px-4 py-3 text-sm font-semibold text-[#18181B]">
-                  Your friend dared you to join Table{' '}
-                  <span className="font-mono font-bold tabular-nums">
-                    {initialInviteCode}
-                  </span>{' '}
-                  — drop your alias below!
-                </div>
-              )}
+              {initialInviteCode &&
+                (initialInviteCode === '040404' ? (
+                  <div className="rounded-xl border-2 border-[#18181B] bg-zinc-200 px-4 py-3 text-sm font-semibold text-zinc-800">
+                    Notice: archival code{' '}
+                    <span className="font-mono font-bold tabular-nums">
+                      040404
+                    </span>{' '}
+                    is sealed by Sublevel B maintenance.
+                  </div>
+                ) : (
+                  <div className="rounded-xl border-2 border-[#18181B] bg-[#FEF08A] px-4 py-3 text-sm font-semibold text-[#18181B]">
+                    Your friend dared you to join Table{' '}
+                    <span className="font-mono font-bold tabular-nums">
+                      {initialInviteCode}
+                    </span>{' '}
+                    — drop your alias below!
+                  </div>
+                ))}
 
               {errorMsg && (
                 <div
@@ -333,13 +344,13 @@ export function HomeView({
         </section>
 
         {/* Game Catalog */}
-        <section id="game-catalog" className="space-y-6">
+        <section id="game-catalog" className="space-y-8">
           <div className="border-b-2 border-[#18181B] pb-3">
             <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#18181B]">
-              The Card Night Menu
+              The Card Night Menu (16 Games Live)
             </h2>
             <p className="mt-1 text-sm text-zinc-700">
-              Two full playable chaos engines live right now, plus more classics queued up for later.
+              Every game below uses a single standard 52-card playing deck with zero extra gadgets.
             </p>
           </div>
 
@@ -355,7 +366,7 @@ export function HomeView({
                   <div className="flex flex-1 flex-col justify-between p-5">
                     <div>
                       <p className="text-xs font-bold text-[#15803D]">
-                        Playable Now · {war.category} · {war.durationLabel}
+                        {war.category} · {war.durationLabel} · {war.deckNote}
                       </p>
                       <h3 className="mt-1 font-display text-2xl font-bold text-[#18181B]">
                         {war.name}
@@ -404,7 +415,7 @@ export function HomeView({
                   <div className="flex flex-1 flex-col justify-between p-5">
                     <div>
                       <p className="text-xs font-bold text-[#7C3AED]">
-                        Playable Now · {ers.category} · {ers.durationLabel}
+                        {ers.category} · {ers.durationLabel} · {ers.deckNote}
                       </p>
                       <h3 className="mt-1 font-display text-2xl font-bold text-[#18181B]">
                         {ers.name}
@@ -444,38 +455,125 @@ export function HomeView({
             })()}
           </div>
 
-          {/* Upcoming Games Strip */}
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            {GAME_CATALOG.slice(2).map((game) => (
-              <div
-                key={game.id}
-                className="flex items-center justify-between gap-4 rounded-2xl border-2 border-[#18181B] bg-[#FFFDF2] p-5 shadow-[3px_3px_0_#18181B]"
-              >
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-zinc-500">
-                    Coming Soon · {game.category}
-                  </p>
-                  <h3 className="mt-0.5 font-display text-xl font-bold text-[#18181B]">
-                    {game.name}
-                  </h3>
-                  <p className="mt-0.5 text-xs text-zinc-700 line-clamp-2">
-                    {game.tagline}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onOpenRules(game.id)}
-                  className="rounded-xl border-2 border-[#18181B] bg-[#FEF08A] px-3 py-1.5 text-xs font-bold text-[#18181B] hover:bg-[#FDE047] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          {/* All 10 Standard-Deck Classic Games */}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {GAME_CATALOG.slice(2)
+              .filter((g) => !g.isDrinking)
+              .map((game) => (
+                <article
+                  key={game.id}
+                  className="flex flex-col justify-between gap-4 rounded-2xl border-2 border-[#18181B] bg-[#FFFDF2] p-5 shadow-[4px_4px_0_#18181B]"
                 >
-                  Peek Rules
-                </button>
-              </div>
-            ))}
+                  <div>
+                    <p className="text-xs font-bold text-[#15803D]">
+                      {game.category} · {game.durationLabel} · {game.deckNote}
+                    </p>
+                    <h3 className="mt-1 font-display text-2xl font-bold text-[#18181B]">
+                      {game.name}
+                    </h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-zinc-700">
+                      {game.description}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5 pt-2">
+                    <button
+                      type="button"
+                      disabled={busy || !connected}
+                      onClick={() =>
+                        onCreateRoom(
+                          playerName.trim() || 'CardGoblin',
+                          'public',
+                          game.id
+                        )
+                      }
+                      className="rounded-xl border-2 border-[#18181B] bg-[#FACC15] px-4 py-2 text-xs font-bold text-[#18181B] shadow-[2px_2px_0_#18181B] hover:-translate-x-0.5 hover:-translate-y-0.5 transition-transform whitespace-nowrap cursor-pointer disabled:opacity-50"
+                    >
+                      Host {game.name}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onOpenRules(game.id)}
+                      className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#18181B] bg-white px-3.5 py-2 text-xs font-bold text-[#18181B] hover:bg-[#FEF08A] transition-colors whitespace-nowrap cursor-pointer"
+                    >
+                      <BookOpen className="h-3.5 w-3.5" />
+                      <span>Rules</span>
+                    </button>
+                  </div>
+                </article>
+              ))}
+          </div>
+
+          {/* Drinking Card Games (Live Sip Alerts) */}
+          <div className="space-y-4 pt-2">
+            <div className="border-b-2 border-[#18181B] pb-2">
+              <h3 className="font-display text-2xl font-bold text-[#18181B]">
+                Drinking Card Games (Live Sip Alerts)
+              </h3>
+              <p className="mt-0.5 text-sm text-zinc-700">
+                The table deals the 52-card deck, tracks the rules, and flashes loud Drink Alerts whenever you or your friend have to sip.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {GAME_CATALOG.filter((g) => g.isDrinking).map((game) => (
+                <article
+                  key={game.id}
+                  className="flex flex-col justify-between gap-4 rounded-2xl border-2 border-[#18181B] bg-[#FFF3E0] p-5 shadow-[4px_4px_0_#18181B]"
+                >
+                  <div>
+                    <p className="text-xs font-bold text-[#C2410C]">
+                      {game.category} · {game.durationLabel} · {game.deckNote}
+                    </p>
+                    <h4 className="mt-1 font-display text-2xl font-bold text-[#18181B]">
+                      {game.name}
+                    </h4>
+                    <p className="mt-1.5 text-sm leading-relaxed text-zinc-700">
+                      {game.description}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                    <button
+                      type="button"
+                      disabled={busy || !connected}
+                      onClick={() =>
+                        onCreateRoom(
+                          playerName.trim() || 'PartyGoblin',
+                          'public',
+                          game.id
+                        )
+                      }
+                      className="rounded-xl border-2 border-[#18181B] bg-[#FF6B35] px-4 py-2 text-xs font-bold text-white shadow-[2px_2px_0_#18181B] hover:-translate-x-0.5 hover:-translate-y-0.5 transition-transform whitespace-nowrap cursor-pointer disabled:opacity-50"
+                    >
+                      Host {game.name}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onOpenRules(game.id)}
+                      className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#18181B] bg-white px-3.5 py-2 text-xs font-bold text-[#18181B] hover:bg-[#FEF08A] transition-colors whitespace-nowrap cursor-pointer"
+                    >
+                      <BookOpen className="h-3.5 w-3.5" />
+                      <span>Rules</span>
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
           </div>
         </section>
 
         <footer className="border-t-2 border-[#18181B]/20 pt-6 text-xs font-semibold text-zinc-600 flex flex-wrap items-center justify-between gap-4">
-          <span>Parlor · Card Night With Friends</span>
+          <div className="flex flex-wrap items-center gap-4">
+            <span>Parlor · Card Night With Friends</span>
+            <button
+              type="button"
+              onClick={onOpenTerms}
+              className="underline decoration-zinc-400 underline-offset-2 hover:text-[#18181B] transition-colors cursor-pointer"
+            >
+              House Rules &amp; Terms
+            </button>
+          </div>
           <span className="inline-flex items-center gap-1.5">
             <RefreshCw className="h-3.5 w-3.5" />
             <span>Live Lobby Sync Active</span>

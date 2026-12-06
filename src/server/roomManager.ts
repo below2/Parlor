@@ -13,6 +13,18 @@ import type {
   WarConfig,
 } from '../shared/types.ts';
 import {
+  createCrazyEightsMatch,
+  handleCrazyEightsAction,
+  toCrazyEightsView,
+  type CrazyEightsEngineState,
+} from './crazyEightsEngine.ts';
+import {
+  createDurakMatch,
+  handleDurakAction,
+  toDurakView,
+  type DurakEngineState,
+} from './durakEngine.ts';
+import {
   collectErsChallengePile,
   createErsMatch,
   playErsCard,
@@ -21,6 +33,78 @@ import {
   toErsStateView,
   type ErsEngineState,
 } from './ersEngine.ts';
+import {
+  createFuckTheDealerMatch,
+  handleFuckTheDealerAction,
+  toFuckTheDealerView,
+  type FuckTheDealerEngineState,
+} from './fuckTheDealerEngine.ts';
+import {
+  createGinRummyMatch,
+  handleGinRummyAction,
+  toGinRummyView,
+  type GinRummyEngineState,
+} from './ginRummyEngine.ts';
+import {
+  createGoFishMatch,
+  handleGoFishAction,
+  toGoFishView,
+  type GoFishEngineState,
+} from './goFishEngine.ts';
+import {
+  createGolfMatch,
+  handleGolfAction,
+  toGolfView,
+  type GolfEngineState,
+} from './golfEngine.ts';
+import {
+  createIrishPokerMatch,
+  handleIrishPokerAction,
+  toIrishPokerView,
+  type IrishPokerEngineState,
+} from './irishPokerEngine.ts';
+import {
+  createKingsCupMatch,
+  handleKingsCupAction,
+  toKingsCupView,
+  type KingsCupEngineState,
+} from './kingsCupEngine.ts';
+import {
+  createOldMaidMatch,
+  handleOldMaidAction,
+  toOldMaidView,
+  type OldMaidEngineState,
+} from './oldMaidEngine.ts';
+import {
+  createRideTheBusMatch,
+  handleRideTheBusAction,
+  toRideTheBusView,
+  type RideTheBusEngineState,
+} from './rideTheBusEngine.ts';
+import {
+  createRummyMatch,
+  handleRummyAction,
+  toRummyView,
+  type RummyEngineState,
+} from './rummyEngine.ts';
+import {
+  createShitheadMatch,
+  handleShitheadAction,
+  toShitheadView,
+  type ShitheadEngineState,
+} from './shitheadEngine.ts';
+import {
+  createSlapjackMatch,
+  handleSlapjackAction,
+  toSlapjackView,
+  type SlapjackEngineState,
+} from './slapjackEngine.ts';
+import {
+  createSpitMatch,
+  handleSpitAction,
+  toSpitView,
+  type SpitEngineState,
+} from './spitEngine.ts';
 import {
   advanceAfterWarReveal,
   commitWarFlip,
@@ -51,6 +135,20 @@ interface InternalRoom {
   players: [InternalPlayer | null, InternalPlayer | null];
   warEngine: WarEngineState | null;
   ersEngine: ErsEngineState | null;
+  crazyEightsEngine: CrazyEightsEngineState | null;
+  goFishEngine: GoFishEngineState | null;
+  shitheadEngine: ShitheadEngineState | null;
+  durakEngine: DurakEngineState | null;
+  slapjackEngine: SlapjackEngineState | null;
+  oldMaidEngine: OldMaidEngineState | null;
+  ginRummyEngine: GinRummyEngineState | null;
+  rummyEngine: RummyEngineState | null;
+  golfEngine: GolfEngineState | null;
+  spitEngine: SpitEngineState | null;
+  rideTheBusEngine: RideTheBusEngineState | null;
+  kingsCupEngine: KingsCupEngineState | null;
+  fuckTheDealerEngine: FuckTheDealerEngineState | null;
+  irishPokerEngine: IrishPokerEngineState | null;
   chat: ChatMessage[];
   revealTimer: ReturnType<typeof setTimeout> | null;
   cleanupTimer: ReturnType<typeof setTimeout> | null;
@@ -82,6 +180,79 @@ export class RoomManager {
 
   constructor(io: Server) {
     this.io = io;
+  }
+
+  private clearAllEngines(room: InternalRoom): void {
+    room.warEngine = null;
+    room.ersEngine = null;
+    room.crazyEightsEngine = null;
+    room.goFishEngine = null;
+    room.shitheadEngine = null;
+    room.durakEngine = null;
+    room.slapjackEngine = null;
+    room.oldMaidEngine = null;
+    room.ginRummyEngine = null;
+    room.rummyEngine = null;
+    room.golfEngine = null;
+    room.spitEngine = null;
+    room.rideTheBusEngine = null;
+    room.kingsCupEngine = null;
+    room.fuckTheDealerEngine = null;
+    room.irishPokerEngine = null;
+  }
+
+  private startMatchForSelectedGame(room: InternalRoom): void {
+    this.clearAllEngines(room);
+    switch (room.selectedGameId) {
+      case 'war':
+        room.warEngine = createWarMatch(room.warConfig);
+        break;
+      case 'egyptian-ratscrew':
+        room.ersEngine = createErsMatch(room.ersConfig);
+        break;
+      case 'crazy-eights':
+        room.crazyEightsEngine = createCrazyEightsMatch();
+        break;
+      case 'go-fish':
+        room.goFishEngine = createGoFishMatch();
+        break;
+      case 'shithead':
+        room.shitheadEngine = createShitheadMatch();
+        break;
+      case 'durak':
+        room.durakEngine = createDurakMatch();
+        break;
+      case 'slapjack':
+        room.slapjackEngine = createSlapjackMatch();
+        break;
+      case 'old-maid':
+        room.oldMaidEngine = createOldMaidMatch();
+        break;
+      case 'gin-rummy':
+        room.ginRummyEngine = createGinRummyMatch();
+        break;
+      case 'rummy':
+        room.rummyEngine = createRummyMatch();
+        break;
+      case 'golf':
+        room.golfEngine = createGolfMatch();
+        break;
+      case 'spit':
+        room.spitEngine = createSpitMatch();
+        break;
+      case 'ride-the-bus':
+        room.rideTheBusEngine = createRideTheBusMatch();
+        break;
+      case 'kings-cup':
+        room.kingsCupEngine = createKingsCupMatch();
+        break;
+      case 'fuck-the-dealer':
+        room.fuckTheDealerEngine = createFuckTheDealerMatch();
+        break;
+      case 'irish-poker':
+        room.irishPokerEngine = createIrishPokerMatch();
+        break;
+    }
   }
 
   private generateRoomCode(): string {
@@ -125,6 +296,7 @@ export class RoomManager {
   }
 
   private buildRoomView(room: InternalRoom, mySeat: 1 | 2 | null): RoomView {
+    const viewerSeat: 1 | 2 = mySeat ?? 1;
     const toSeatView = (p: InternalPlayer | null): PlayerSeat | null => {
       if (!p) return null;
       return {
@@ -147,6 +319,48 @@ export class RoomManager {
       mySeat,
       warState: room.warEngine ? toWarStateView(room.warEngine) : null,
       ersState: room.ersEngine ? toErsStateView(room.ersEngine) : null,
+      crazyEightsState: room.crazyEightsEngine
+        ? toCrazyEightsView(room.crazyEightsEngine, viewerSeat)
+        : null,
+      goFishState: room.goFishEngine
+        ? toGoFishView(room.goFishEngine, viewerSeat)
+        : null,
+      shitheadState: room.shitheadEngine
+        ? toShitheadView(room.shitheadEngine, viewerSeat)
+        : null,
+      durakState: room.durakEngine
+        ? toDurakView(room.durakEngine, viewerSeat)
+        : null,
+      slapjackState: room.slapjackEngine
+        ? toSlapjackView(room.slapjackEngine)
+        : null,
+      oldMaidState: room.oldMaidEngine
+        ? toOldMaidView(room.oldMaidEngine, viewerSeat)
+        : null,
+      ginRummyState: room.ginRummyEngine
+        ? toGinRummyView(room.ginRummyEngine, viewerSeat)
+        : null,
+      rummyState: room.rummyEngine
+        ? toRummyView(room.rummyEngine, viewerSeat)
+        : null,
+      golfState: room.golfEngine
+        ? toGolfView(room.golfEngine, viewerSeat)
+        : null,
+      spitState: room.spitEngine
+        ? toSpitView(room.spitEngine, viewerSeat)
+        : null,
+      rideTheBusState: room.rideTheBusEngine
+        ? toRideTheBusView(room.rideTheBusEngine)
+        : null,
+      kingsCupState: room.kingsCupEngine
+        ? toKingsCupView(room.kingsCupEngine)
+        : null,
+      fuckTheDealerState: room.fuckTheDealerEngine
+        ? toFuckTheDealerView(room.fuckTheDealerEngine)
+        : null,
+      irishPokerState: room.irishPokerEngine
+        ? toIrishPokerView(room.irishPokerEngine)
+        : null,
       chat: [...room.chat],
       createdAt: room.createdAt,
     };
@@ -242,10 +456,8 @@ export class RoomManager {
         const visibility: RoomVisibility =
           payload?.visibility === 'private' ? 'private' : 'public';
         const initialGame = getGameById(payload?.initialGameId ?? 'war');
-        const selectedGameId: GameId =
-          initialGame.status === 'available' ? initialGame.id : 'war';
+        const selectedGameId: GameId = initialGame.id;
 
-        // Leave any previous room this socket was attached to
         this.detachSocketFromRoom(socket, false);
 
         const code = this.generateRoomCode();
@@ -276,6 +488,20 @@ export class RoomManager {
           players: [host, null],
           warEngine: null,
           ersEngine: null,
+          crazyEightsEngine: null,
+          goFishEngine: null,
+          shitheadEngine: null,
+          durakEngine: null,
+          slapjackEngine: null,
+          oldMaidEngine: null,
+          ginRummyEngine: null,
+          rummyEngine: null,
+          golfEngine: null,
+          spitEngine: null,
+          rideTheBusEngine: null,
+          kingsCupEngine: null,
+          fuckTheDealerEngine: null,
+          irishPokerEngine: null,
           chat: [],
           revealTimer: null,
           cleanupTimer: null,
@@ -334,7 +560,6 @@ export class RoomManager {
             ? payload.playerToken.trim().slice(0, 64)
             : randomUUID();
 
-        // Check if player token is rejoining an existing seat that is NOT currently occupied by another live socket
         const existingIndex = room.players.findIndex((p) => p?.token === token);
         if (existingIndex !== -1) {
           const existing = room.players[existingIndex]!;
@@ -345,7 +570,6 @@ export class RoomManager {
             this.io.sockets.sockets.has(existing.socketId);
 
           if (otherLiveSocket) {
-            // Token collision from another live tab (e.g. duplicated tab): issue a fresh token so this tab takes the open seat instead of hijacking Seat 1
             token = randomUUID();
           } else {
             this.detachSocketFromRoom(socket, false);
@@ -375,7 +599,6 @@ export class RoomManager {
           }
         }
 
-        // Otherwise assign open seat
         const openIndex = room.players.findIndex((p) => p === null);
         if (openIndex === -1) {
           if (typeof cb === 'function')
@@ -493,14 +716,6 @@ export class RoomManager {
           return;
         }
         const game = getGameById(payload?.gameId ?? 'war');
-        if (game.status !== 'available') {
-          if (typeof cb === 'function')
-            cb({
-              ok: false,
-              error: `${game.name} isn't baked yet! Pick War or Egyptian Ratscrew.`,
-            });
-          return;
-        }
         room.selectedGameId = game.id;
         this.addSystemMessage(room, `${player.name} picked ${game.name}!`);
         this.broadcastRoom(room);
@@ -583,7 +798,10 @@ export class RoomManager {
         const p2 = room.players[1];
         if (!p1 || !p2) {
           if (typeof cb === 'function')
-            cb({ ok: false, error: 'Need a second victim—er, friend—at the table first!' });
+            cb({
+              ok: false,
+              error: 'Need a second victim—er, friend—at the table first!',
+            });
           return;
         }
         if (!p2.ready || !p1.ready) {
@@ -594,42 +812,249 @@ export class RoomManager {
             });
           return;
         }
-        if (
-          room.selectedGameId !== 'war' &&
-          room.selectedGameId !== 'egyptian-ratscrew'
-        ) {
-          if (typeof cb === 'function')
-            cb({
-              ok: false,
-              error: 'Pick War or Egyptian Ratscrew to play right now!',
-            });
-          return;
-        }
 
         if (room.revealTimer) {
           clearTimeout(room.revealTimer);
           room.revealTimer = null;
         }
         room.status = 'PLAYING';
-        if (room.selectedGameId === 'war') {
-          room.warEngine = createWarMatch(room.warConfig);
-          room.ersEngine = null;
-          this.addSystemMessage(
-            room,
-            `Dealt a chaotic game of War (${room.warConfig.deckMode === 'brisk' ? 'Brisk 26-Card' : 'Full 52-Card'})!`
-          );
-        } else {
-          room.ersEngine = createErsMatch(room.ersConfig);
-          room.warEngine = null;
-          this.addSystemMessage(
-            room,
-            'Dealt Egyptian Ratscrew! Fingers on the slap button!'
-          );
-        }
+        this.startMatchForSelectedGame(room);
+        const game = getGameById(room.selectedGameId);
+        this.addSystemMessage(room, `Dealt ${game.name}!`);
         this.broadcastRoom(room);
         if (typeof cb === 'function') cb({ ok: true });
       }
     );
+
+    // Unified action handler for all 10 new card games
+    socket.on(
+      'game:action',
+      (payload: { action?: string; payload?: unknown }) => {
+        const ctx = this.getRoomContext(socket);
+        if (!ctx) return;
+        const { room, player } = ctx;
+        if (room.status !== 'PLAYING') return;
+        const p1 = room.players[0];
+        const p2 = room.players[1];
+        if (!p1 || !p2 || typeof payload?.action !== 'string') return;
+
+        const action = payload.action;
+        const data = payload.payload;
+        let changed = false;
+
+        switch (room.selectedGameId) {
+          case 'crazy-eights':
+            if (room.crazyEightsEngine) {
+              changed = handleCrazyEightsAction(
+                room.crazyEightsEngine,
+                player.seat,
+                action,
+                data,
+                p1.name,
+                p2.name
+              );
+            }
+            break;
+          case 'go-fish':
+            if (room.goFishEngine) {
+              changed = handleGoFishAction(
+                room.goFishEngine,
+                player.seat,
+                action,
+                data,
+                p1.name,
+                p2.name
+              );
+            }
+            break;
+          case 'shithead':
+            if (room.shitheadEngine) {
+              changed = handleShitheadAction(
+                room.shitheadEngine,
+                player.seat,
+                action,
+                data,
+                p1.name,
+                p2.name
+              );
+            }
+            break;
+          case 'durak':
+            if (room.durakEngine) {
+              changed = handleDurakAction(
+                room.durakEngine,
+                player.seat,
+                action,
+                data,
+                p1.name,
+                p2.name
+              );
+            }
+            break;
+          case 'slapjack':
+            if (room.slapjackEngine) {
+              changed = handleSlapjackAction(
+                room.slapjackEngine,
+                player.seat,
+                action,
+                data,
+                p1.name,
+                p2.name
+              );
+            }
+            break;
+          case 'old-maid':
+            if (room.oldMaidEngine) {
+              changed = handleOldMaidAction(
+                room.oldMaidEngine,
+                player.seat,
+                action,
+                data,
+                p1.name,
+                p2.name
+              );
+            }
+            break;
+          case 'gin-rummy':
+            if (room.ginRummyEngine) {
+              changed = handleGinRummyAction(
+                room.ginRummyEngine,
+                player.seat,
+                action,
+                data,
+                p1.name,
+                p2.name
+              );
+            }
+            break;
+          case 'rummy':
+            if (room.rummyEngine) {
+              changed = handleRummyAction(
+                room.rummyEngine,
+                player.seat,
+                action,
+                data,
+                p1.name,
+                p2.name
+              );
+            }
+            break;
+          case 'golf':
+            if (room.golfEngine) {
+              changed = handleGolfAction(
+                room.golfEngine,
+                player.seat,
+                action,
+                data,
+                p1.name,
+                p2.name
+              );
+            }
+            break;
+          case 'spit':
+            if (room.spitEngine) {
+              changed = handleSpitAction(
+                room.spitEngine,
+                player.seat,
+                action,
+                data,
+                p1.name,
+                p2.name
+              );
+            }
+            break;
+          case 'ride-the-bus':
+            if (room.rideTheBusEngine) {
+              changed = handleRideTheBusAction(
+                room.rideTheBusEngine,
+                player.seat,
+                action,
+                data,
+                p1.name,
+                p2.name
+              );
+            }
+            break;
+          case 'kings-cup':
+            if (room.kingsCupEngine) {
+              changed = handleKingsCupAction(
+                room.kingsCupEngine,
+                player.seat,
+                action,
+                data,
+                p1.name,
+                p2.name
+              );
+            }
+            break;
+          case 'fuck-the-dealer':
+            if (room.fuckTheDealerEngine) {
+              changed = handleFuckTheDealerAction(
+                room.fuckTheDealerEngine,
+                player.seat,
+                action,
+                data,
+                p1.name,
+                p2.name
+              );
+            }
+            break;
+          case 'irish-poker':
+            if (room.irishPokerEngine) {
+              changed = handleIrishPokerAction(
+                room.irishPokerEngine,
+                player.seat,
+                action,
+                data,
+                p1.name,
+                p2.name
+              );
+            }
+            break;
+          default:
+            break;
+        }
+
+        if (changed) {
+          this.broadcastRoom(room);
+        }
+      }
+    );
+
+    socket.on('game:rematchVote', () => {
+      const ctx = this.getRoomContext(socket);
+      if (!ctx) return;
+      const { room, player } = ctx;
+      if (room.status !== 'PLAYING') return;
+
+      const activeEngine =
+        room.crazyEightsEngine ??
+        room.goFishEngine ??
+        room.shitheadEngine ??
+        room.durakEngine ??
+        room.slapjackEngine ??
+        room.oldMaidEngine ??
+        room.ginRummyEngine ??
+        room.rummyEngine ??
+        room.golfEngine ??
+        room.spitEngine ??
+        room.rideTheBusEngine ??
+        room.kingsCupEngine ??
+        room.fuckTheDealerEngine ??
+        room.irishPokerEngine;
+
+      if (!activeEngine || activeEngine.phase !== 'GAME_OVER') return;
+
+      activeEngine.rematchVotes[player.seat] =
+        !activeEngine.rematchVotes[player.seat];
+
+      if (activeEngine.rematchVotes[1] && activeEngine.rematchVotes[2]) {
+        this.startMatchForSelectedGame(room);
+        const game = getGameById(room.selectedGameId);
+        this.addSystemMessage(room, `Run it back! Fresh ${game.name} hand dealt!`);
+      }
+      this.broadcastRoom(room);
+    });
 
     socket.on('war:flip', () => {
       const ctx = this.getRoomContext(socket);
@@ -815,8 +1240,7 @@ export class RoomManager {
         room.revealTimer = null;
       }
       room.status = 'LOBBY';
-      room.warEngine = null;
-      room.ersEngine = null;
+      this.clearAllEngines(room);
       if (room.players[0]) room.players[0].ready = true;
       if (room.players[1]) room.players[1].ready = false;
       this.addSystemMessage(
@@ -828,6 +1252,7 @@ export class RoomManager {
 
     socket.on('war:returnToLobby', handleReturnToLobby);
     socket.on('ers:returnToLobby', handleReturnToLobby);
+    socket.on('game:returnToLobby', handleReturnToLobby);
 
     socket.on('room:chat', (payload: { text?: string }) => {
       const ctx = this.getRoomContext(socket);
@@ -885,15 +1310,13 @@ export class RoomManager {
       const leavingName = player.name;
       room.players[index] = null;
 
-      // If seat 1 left and seat 2 remains, shift/promote seat 2 to seat 1 host when in lobby, or keep seat 2 as host
       if (room.status === 'PLAYING') {
         if (room.revealTimer) {
           clearTimeout(room.revealTimer);
           room.revealTimer = null;
         }
         room.status = 'LOBBY';
-        room.warEngine = null;
-        room.ersEngine = null;
+        this.clearAllEngines(room);
       }
 
       if (index === 0 && room.players[1]) {
@@ -930,7 +1353,6 @@ export class RoomManager {
       return;
     }
 
-    // Accidental disconnect: keep seat reserved for reconnection
     if (player.socketId === socket.id) {
       player.connected = false;
       player.socketId = null;

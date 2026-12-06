@@ -55,6 +55,7 @@ export function LobbyView({
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [chatDraft, setChatDraft] = useState('');
+  const [catalogFilter, setCatalogFilter] = useState<'all' | 'classic' | 'drinking'>('all');
 
   const p1 = room.players[0];
   const p2 = room.players[1];
@@ -66,9 +67,7 @@ export function LobbyView({
     p1 !== null &&
     p2 !== null &&
     p1.ready &&
-    p2.ready &&
-    (room.selectedGameId === 'war' ||
-      room.selectedGameId === 'egyptian-ratscrew');
+    p2.ready;
 
   const inviteUrl =
     typeof window !== 'undefined'
@@ -338,24 +337,53 @@ export function LobbyView({
                   </h2>
                   <p className="mt-0.5 text-sm text-zinc-700">
                     {isHost
-                      ? 'Choose War or Egyptian Ratscrew and tweak the house rules.'
+                      ? 'Pick any of the 16 standard-deck games below before dealing.'
                       : `${p1?.name ?? 'Host'} picks the game and house rules for this round.`}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => onOpenRules(room.selectedGameId)}
-                  className="inline-flex items-center gap-1.5 text-sm font-bold text-[#7C3AED] hover:underline cursor-pointer whitespace-nowrap"
-                >
-                  <BookOpen className="h-4 w-4" />
-                  <span>{selectedGame.name} Rules</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="flex items-center gap-1 rounded-xl border-2 border-[#18181B] bg-white p-1">
+                    {(
+                      [
+                        ['all', 'All (16)'],
+                        ['classic', 'Classic (12)'],
+                        ['drinking', 'Drinking (4)'],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setCatalogFilter(key)}
+                        className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                          catalogFilter === key
+                            ? 'bg-[#18181B] text-white'
+                            : 'text-zinc-700 hover:bg-zinc-100'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onOpenRules(room.selectedGameId)}
+                    className="inline-flex items-center gap-1.5 text-sm font-bold text-[#7C3AED] hover:underline cursor-pointer whitespace-nowrap"
+                  >
+                    <BookOpen className="h-4 w-4" />
+                    <span>{selectedGame.name} Rules</span>
+                  </button>
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {GAME_CATALOG.map((game) => {
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {GAME_CATALOG.filter((game) =>
+                  catalogFilter === 'classic'
+                    ? !game.isDrinking
+                    : catalogFilter === 'drinking'
+                      ? Boolean(game.isDrinking)
+                      : true
+                ).map((game) => {
                   const isSelected = room.selectedGameId === game.id;
-                  const isAvailable = game.status === 'available';
 
                   return (
                     <div
@@ -363,22 +391,21 @@ export function LobbyView({
                       className={`flex flex-col justify-between rounded-xl border-2 border-[#18181B] p-4 transition-colors ${
                         isSelected
                           ? 'bg-[#FEF08A] shadow-[3px_3px_0_#18181B]'
-                          : 'bg-white'
+                          : game.isDrinking
+                            ? 'bg-[#FFF3E0]'
+                            : 'bg-white'
                       }`}
                     >
                       <div>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-bold text-zinc-600">
-                            {game.category} · {game.durationLabel}
-                          </span>
-                          <span
-                            className={`text-xs font-bold ${
-                              isAvailable ? 'text-[#15803D]' : 'text-zinc-400'
-                            }`}
-                          >
-                            {isAvailable ? 'Playable' : 'Later'}
-                          </span>
-                        </div>
+                        <p
+                          className={`text-xs font-bold ${
+                            game.isDrinking
+                              ? 'text-[#C2410C]'
+                              : 'text-[#15803D]'
+                          }`}
+                        >
+                          {game.category} · {game.durationLabel}
+                        </p>
                         <h3 className="mt-1 font-display text-xl font-bold text-[#18181B]">
                           {game.name}
                         </h3>
@@ -388,30 +415,27 @@ export function LobbyView({
                       </div>
 
                       <div className="mt-4 flex items-center justify-between gap-2">
-                        {isAvailable ? (
-                          <button
-                            type="button"
-                            disabled={!isHost || isSelected}
-                            onClick={() => onSelectGame(game.id)}
-                            className={`rounded-lg border-2 border-[#18181B] px-3 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
-                              isSelected
-                                ? 'bg-[#18181B] text-white'
-                                : isHost
-                                  ? 'bg-white text-[#18181B] hover:bg-[#FEF08A] cursor-pointer'
-                                  : 'bg-zinc-100 text-zinc-400 border-zinc-300'
-                            }`}
-                          >
-                            {isSelected ? 'Selected!' : 'Play This'}
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => onOpenRules(game.id)}
-                            className="rounded-lg border-2 border-zinc-300 px-3 py-1.5 text-xs font-bold text-zinc-600 hover:bg-zinc-100 transition-colors whitespace-nowrap cursor-pointer"
-                          >
-                            Peek Rules
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          disabled={!isHost || isSelected}
+                          onClick={() => onSelectGame(game.id)}
+                          className={`rounded-lg border-2 border-[#18181B] px-3 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
+                            isSelected
+                              ? 'bg-[#18181B] text-white'
+                              : isHost
+                                ? 'bg-white text-[#18181B] hover:bg-[#FEF08A] cursor-pointer'
+                                : 'bg-zinc-100 text-zinc-400 border-zinc-300'
+                          }`}
+                        >
+                          {isSelected ? 'Selected!' : 'Play This'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onOpenRules(game.id)}
+                          className="text-xs font-bold text-[#7C3AED] hover:underline cursor-pointer whitespace-nowrap"
+                        >
+                          Rules
+                        </button>
                       </div>
                     </div>
                   );
@@ -498,7 +522,7 @@ export function LobbyView({
                     </div>
                   </div>
                 </div>
-              ) : (
+              ) : room.selectedGameId === 'egyptian-ratscrew' ? (
                 <div className="border-t-2 border-[#18181B]/15 pt-5 space-y-4">
                   <h3 className="font-display text-lg font-bold text-[#18181B]">
                     Egyptian Ratscrew House Rules
@@ -584,6 +608,24 @@ export function LobbyView({
                       </div>
                     </div>
                   </div>
+                </div>
+              ) : (
+                <div className="border-t-2 border-[#18181B]/15 pt-5 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="font-display text-lg font-bold text-[#18181B]">
+                      {selectedGame.name} · {selectedGame.deckNote}
+                    </h3>
+                    <p className="text-xs text-zinc-700">
+                      {selectedGame.description}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onOpenRules(selectedGame.id)}
+                    className="rounded-xl border-2 border-[#18181B] bg-white px-4 py-2 text-xs font-bold text-[#18181B] hover:bg-[#FEF08A] cursor-pointer whitespace-nowrap"
+                  >
+                    Read Full Rules
+                  </button>
                 </div>
               )}
             </section>
