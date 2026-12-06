@@ -1,0 +1,6 @@
+{
+  "name": "Parlor — Two-Player Card Room",
+  "description": "An online two-player card room where friends or players anywhere can join a live lobby, choose a card game from the parlor catalog, and play real-time matches starting with War.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
